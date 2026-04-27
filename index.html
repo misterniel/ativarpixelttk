@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TikTok Pixel Manager</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: #0a0a0a;
+      color: #fff;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      min-height: 100vh;
+      padding: 24px 16px;
+    }
+
+    .container { max-width: 540px; margin: 0 auto; }
+
+    /* Header */
+    .header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 28px;
+    }
+    .header svg { flex-shrink: 0; }
+    .header h1 { font-size: 20px; font-weight: 700; letter-spacing: -0.3px; }
+    .header p  { font-size: 13px; color: #888; margin-top: 2px; }
+
+    /* Card */
+    .card {
+      background: #161616;
+      border: 1px solid #2a2a2a;
+      border-radius: 14px;
+      padding: 20px;
+      margin-bottom: 16px;
+    }
+    .card-title {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: #666;
+      margin-bottom: 14px;
+    }
+
+    /* Inputs */
+    .field { margin-bottom: 12px; }
+    .field label {
+      display: block;
+      font-size: 12px;
+      color: #aaa;
+      margin-bottom: 6px;
+      font-weight: 500;
+    }
+    .field input {
+      width: 100%;
+      background: #0f0f0f;
+      border: 1px solid #2e2e2e;
+      border-radius: 8px;
+      color: #fff;
+      font-size: 14px;
+      padding: 10px 12px;
+      outline: none;
+      transition: border-color .2s;
+      font-family: 'Courier New', monospace;
+    }
+    .field input:focus { border-color: #fe2c55; }
+    .field input::placeholder { color: #444; }
+
+    /* Activate button */
+    .btn-activate {
+      width: 100%;
+      background: linear-gradient(135deg, #fe2c55, #ff6b81);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 700;
+      padding: 13px;
+      cursor: pointer;
+      letter-spacing: 0.3px;
+      transition: opacity .2s, transform .1s;
+      margin-top: 4px;
+    }
+    .btn-activate:hover  { opacity: .9; }
+    .btn-activate:active { transform: scale(.98); }
+
+    /* Status */
+    .status-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 14px;
+      padding: 10px 12px;
+      background: #0f0f0f;
+      border-radius: 8px;
+      border: 1px solid #222;
+    }
+    .dot {
+      width: 9px; height: 9px;
+      border-radius: 50%;
+      background: #444;
+      flex-shrink: 0;
+    }
+    .dot.active  { background: #25d366; box-shadow: 0 0 6px #25d36680; }
+    .dot.loading { background: #f5a623; animation: pulse 1s infinite; }
+    .status-text { font-size: 13px; color: #888; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+
+    /* Events grid */
+    .events-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .btn-event {
+      background: #1e1e1e;
+      border: 1px solid #2e2e2e;
+      border-radius: 10px;
+      color: #fff;
+      padding: 14px 10px;
+      cursor: pointer;
+      text-align: center;
+      transition: all .15s;
+      position: relative;
+      overflow: hidden;
+    }
+    .btn-event:hover:not(:disabled) {
+      border-color: #fe2c55;
+      background: #1e1e1e;
+    }
+    .btn-event:active:not(:disabled) { transform: scale(.97); }
+    .btn-event:disabled { opacity: .35; cursor: not-allowed; }
+    .btn-event .event-icon { font-size: 22px; display: block; margin-bottom: 6px; }
+    .btn-event .event-name {
+      font-size: 12px;
+      font-weight: 700;
+      display: block;
+      color: #fff;
+    }
+    .btn-event .event-desc {
+      font-size: 10px;
+      color: #666;
+      display: block;
+      margin-top: 2px;
+    }
+    .btn-event.fired {
+      border-color: #25d366;
+      animation: flashGreen .4s ease;
+    }
+    @keyframes flashGreen {
+      0%   { background: #1a3a2a; }
+      100% { background: #1e1e1e; }
+    }
+    .btn-event.col-span { grid-column: span 2; }
+
+    /* Send all */
+    .btn-send-all {
+      width: 100%;
+      background: #1e1e1e;
+      border: 1px dashed #fe2c55;
+      border-radius: 10px;
+      color: #fe2c55;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 12px;
+      cursor: pointer;
+      transition: background .15s;
+      margin-top: 10px;
+      letter-spacing: 0.3px;
+    }
+    .btn-send-all:hover:not(:disabled) { background: #1e1215; }
+    .btn-send-all:disabled { opacity: .35; cursor: not-allowed; }
+
+    /* Log */
+    .log-area {
+      background: #0a0a0a;
+      border: 1px solid #1e1e1e;
+      border-radius: 8px;
+      padding: 12px;
+      height: 200px;
+      overflow-y: auto;
+      font-family: 'Courier New', monospace;
+      font-size: 12px;
+    }
+    .log-area::-webkit-scrollbar { width: 4px; }
+    .log-area::-webkit-scrollbar-thumb { background: #333; border-radius: 2px; }
+    .log-entry {
+      padding: 3px 0;
+      border-bottom: 1px solid #111;
+      display: flex;
+      gap: 8px;
+      align-items: flex-start;
+    }
+    .log-entry:last-child { border-bottom: none; }
+    .log-time { color: #444; flex-shrink: 0; }
+    .log-ok   { color: #25d366; }
+    .log-err  { color: #fe2c55; }
+    .log-info { color: #888; }
+    .log-msg  { color: #ccc; flex: 1; word-break: break-all; }
+
+    .log-empty { color: #333; text-align: center; padding: 20px 0; font-size: 12px; }
+
+    /* Badge */
+    .badge {
+      display: inline-block;
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-weight: 700;
+      margin-left: 6px;
+      vertical-align: middle;
+    }
+    .badge-test { background: #2a1f00; color: #f5a623; border: 1px solid #f5a62355; }
+
+    .divider { height: 1px; background: #1e1e1e; margin: 4px 0 14px; }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <!-- Header -->
+  <div class="header">
+    <svg width="36" height="36" viewBox="0 0 36 36" fill="none">
+      <rect width="36" height="36" rx="10" fill="#0a0a0a" stroke="#2a2a2a"/>
+      <path d="M14 10h4v10.5a3.5 3.5 0 1 1-3.5-3.5H15V14h-.5A6.5 6.5 0 1 0 21 20.5V10h3a5 5 0 0 0 5 5v-3a2 2 0 0 1-2-2h-3V10h-4v10.5A3.5 3.5 0 1 1 10.5 17H14V10z" fill="#fe2c55"/>
+    </svg>
+    <div>
+      <h1>TikTok Pixel Manager</h1>
+      <p>Configure e dispare eventos do pixel</p>
+    </div>
+  </div>
+
+  <!-- Config -->
+  <div class="card">
+    <div class="card-title">Configuração</div>
+
+    <div class="field">
+      <label>Pixel ID</label>
+      <input id="pixelId" type="text" placeholder="Ex: C1A2B3D4E5F6G7H8" />
+    </div>
+
+    <div class="field">
+      <label>Access Token <span style="color:#555; font-size:10px;">(opcional – Events API)</span></label>
+      <input id="accessToken" type="text" placeholder="Ex: abc123def456..." />
+    </div>
+
+    <div class="field">
+      <label>
+        Test Event Code
+        <span class="badge badge-test">TESTE</span>
+      </label>
+      <input id="testCode" type="text" placeholder="Ex: TEST12345" />
+    </div>
+
+    <button class="btn-activate" onclick="activatePixel()">
+      Ativar Pixel
+    </button>
+
+    <div class="status-row">
+      <div class="dot" id="statusDot"></div>
+      <span class="status-text" id="statusText">Pixel inativo — preencha os dados acima</span>
+    </div>
+  </div>
+
+  <!-- Events -->
+  <div class="card">
+    <div class="card-title">Disparar Eventos</div>
+    <div class="divider"></div>
+
+    <div class="events-grid">
+      <button class="btn-event" id="btn-vc" disabled onclick="fireEvent('ViewContent')">
+        <span class="event-icon">👁️</span>
+        <span class="event-name">ViewContent</span>
+        <span class="event-desc">Visualização de página</span>
+      </button>
+
+      <button class="btn-event" id="btn-atc" disabled onclick="fireEvent('AddToCart')">
+        <span class="event-icon">🛒</span>
+        <span class="event-name">AddToCart</span>
+        <span class="event-desc">Adicionado ao carrinho</span>
+      </button>
+
+      <button class="btn-event" id="btn-ic" disabled onclick="fireEvent('InitiateCheckout')">
+        <span class="event-icon">💳</span>
+        <span class="event-name">InitiateCheckout</span>
+        <span class="event-desc">Início do checkout</span>
+      </button>
+
+      <button class="btn-event" id="btn-pur" disabled onclick="fireEvent('Purchase')">
+        <span class="event-icon">💰</span>
+        <span class="event-name">Purchase</span>
+        <span class="event-desc">Compra realizada</span>
+      </button>
+
+      <button class="btn-event col-span" id="btn-cp" disabled onclick="fireEvent('CompletePayment')">
+        <span class="event-icon">✅</span>
+        <span class="event-name">CompletePayment</span>
+        <span class="event-desc">Pagamento confirmado</span>
+      </button>
+    </div>
+
+    <button class="btn-send-all" id="btnSendAll" disabled onclick="fireAllEvents()">
+      ▶ Disparar todos os eventos em sequência
+    </button>
+  </div>
+
+  <!-- Log -->
+  <div class="card">
+    <div class="card-title">Log de Eventos</div>
+    <div class="divider"></div>
+    <div class="log-area" id="logArea">
+      <div class="log-empty">Nenhum evento disparado ainda</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  var pixelLoaded = false;
+  var logEntries = [];
+
+  // ── Persistência ──────────────────────────────────────────
+  (function loadSaved() {
+    var pid = localStorage.getItem('ttk_pixel_id') || '';
+    var tok = localStorage.getItem('ttk_access_token') || '';
+    var tst = localStorage.getItem('ttk_test_code') || '';
+    if (pid) document.getElementById('pixelId').value = pid;
+    if (tok) document.getElementById('accessToken').value = tok;
+    if (tst) document.getElementById('testCode').value = tst;
+  })();
+
+  // ── Log ───────────────────────────────────────────────────
+  function addLog(type, message) {
+    var area = document.getElementById('logArea');
+    var empty = area.querySelector('.log-empty');
+    if (empty) empty.remove();
+
+    var now = new Date();
+    var time = now.toTimeString().slice(0, 8);
+
+    var entry = document.createElement('div');
+    entry.className = 'log-entry';
+    entry.innerHTML =
+      '<span class="log-time">' + time + '</span>' +
+      '<span class="log-' + type + '">' +
+        (type === 'ok' ? '✅' : type === 'err' ? '❌' : 'ℹ️') +
+      '</span>' +
+      '<span class="log-msg">' + message + '</span>';
+
+    area.insertBefore(entry, area.firstChild);
+  }
+
+  // ── Injetar pixel dinamicamente ───────────────────────────
+  function loadTikTokPixel(pixelId, testCode) {
+    // Remove instância anterior se existir
+    if (window.ttq) {
+      delete window.ttq;
+      delete window.TiktokAnalyticsObject;
+    }
+
+    window.TiktokAnalyticsObject = 'ttq';
+    var ttq = window.ttq = window.ttq || [];
+    ttq.methods = ['page','track','identify','instances','debug','on','off','once',
+                   'ready','alias','group','enableCookie','disableCookie',
+                   'holdConsent','revokeConsent','grantConsent'];
+    ttq.setAndDefer = function(t, e) {
+      t[e] = function() { t.push([e].concat(Array.prototype.slice.call(arguments, 0))); };
+    };
+    for (var i = 0; i < ttq.methods.length; i++) ttq.setAndDefer(ttq, ttq.methods[i]);
+
+    ttq.instance = function(t) {
+      for (var e = ttq._i[t] || [], n = 0; n < ttq.methods.length; n++)
+        ttq.setAndDefer(e, ttq.methods[n]);
+      return e;
+    };
+    ttq.load = function(e, n) {
+      var r = 'https://analytics.tiktok.com/i18n/pixel/events.js';
+      ttq._i = ttq._i || {}; ttq._i[e] = []; ttq._i[e]._u = r;
+      ttq._t = ttq._t || {}; ttq._t[e] = +new Date;
+      ttq._o = ttq._o || {}; ttq._o[e] = n || {};
+      var s = document.createElement('script');
+      s.type = 'text/javascript'; s.async = true;
+      s.src = r + '?sdkid=' + e + '&lib=ttq';
+      var first = document.getElementsByTagName('script')[0];
+      first.parentNode.insertBefore(s, first);
+    };
+
+    var opts = {};
+    if (testCode) opts.sdkOptions = { overrideEventId: testCode };
+
+    ttq.load(pixelId, opts);
+    ttq.page();
+  }
+
+  // ── Ativar pixel ──────────────────────────────────────────
+  function activatePixel() {
+    var pixelId    = document.getElementById('pixelId').value.trim();
+    var accessToken = document.getElementById('accessToken').value.trim();
+    var testCode   = document.getElementById('testCode').value.trim();
+
+    if (!pixelId) {
+      setStatus('error', 'Informe o Pixel ID');
+      return;
+    }
+
+    // Salvar no localStorage
+    localStorage.setItem('ttk_pixel_id', pixelId);
+    localStorage.setItem('ttk_access_token', accessToken);
+    localStorage.setItem('ttk_test_code', testCode);
+
+    setStatus('loading', 'Carregando pixel...');
+    addLog('info', 'Ativando pixel ' + pixelId + (testCode ? ' [TEST: ' + testCode + ']' : ''));
+
+    loadTikTokPixel(pixelId, testCode);
+
+    // Verificar se carregou
+    var attempts = 0;
+    var check = setInterval(function() {
+      attempts++;
+      if (typeof window.ttq !== 'undefined' && typeof window.ttq.track === 'function') {
+        clearInterval(check);
+        pixelLoaded = true;
+        setStatus('active', 'Pixel ativo — ID: ' + pixelId + (testCode ? ' · Test: ' + testCode : ''));
+        enableButtons(true);
+        addLog('ok', 'Pixel carregado com sucesso (' + pixelId + ')');
+        if (accessToken) addLog('info', 'Access Token salvo (use para Events API server-side)');
+      } else if (attempts >= 20) {
+        clearInterval(check);
+        setStatus('error', 'Pixel não carregou — verifique o Pixel ID');
+        addLog('err', 'Timeout: pixel não respondeu. Verifique o Pixel ID.');
+      }
+    }, 500);
+  }
+
+  // ── Disparar evento ───────────────────────────────────────
+  function fireEvent(eventName) {
+    if (!pixelLoaded) {
+      addLog('err', 'Pixel inativo. Ative o pixel primeiro.');
+      return;
+    }
+
+    var testCode = document.getElementById('testCode').value.trim();
+
+    var props = {
+      content_type: 'product',
+      content_name: 'TikTok Pixel Manager',
+      content_id: 'pixel-manager-test',
+      currency: 'USD'
+    };
+
+    if (eventName === 'ViewContent')       props.value = 0;
+    if (eventName === 'AddToCart')         props.value = 947.00;
+    if (eventName === 'InitiateCheckout')  props.value = 39.94;
+    if (eventName === 'Purchase')          props.value = 39.94, props.transaction_id = 'txn_' + Date.now();
+    if (eventName === 'CompletePayment')   props.value = 39.94, props.transaction_id = 'txn_' + Date.now();
+
+    if (testCode) props.test_event_code = testCode;
+
+    try {
+      window.ttq.track(eventName, props);
+      addLog('ok', eventName + ' disparado' + (testCode ? ' [TEST: ' + testCode + ']' : ''));
+      flashButton(eventName);
+    } catch (e) {
+      addLog('err', 'Erro ao disparar ' + eventName + ': ' + e.message);
+    }
+  }
+
+  // ── Disparar todos ────────────────────────────────────────
+  function fireAllEvents() {
+    var events = ['ViewContent','AddToCart','InitiateCheckout','Purchase','CompletePayment'];
+    var delay = 0;
+    addLog('info', '▶ Disparando todos os eventos em sequência...');
+    events.forEach(function(ev) {
+      setTimeout(function() { fireEvent(ev); }, delay);
+      delay += 800;
+    });
+  }
+
+  // ── Helpers ───────────────────────────────────────────────
+  function setStatus(state, text) {
+    var dot  = document.getElementById('statusDot');
+    var span = document.getElementById('statusText');
+    dot.className = 'dot';
+    span.textContent = text;
+    if (state === 'active')  dot.classList.add('active');
+    if (state === 'loading') dot.classList.add('loading');
+    // error: dot stays grey
+  }
+
+  function enableButtons(enabled) {
+    ['btn-vc','btn-atc','btn-ic','btn-pur','btn-cp','btnSendAll'].forEach(function(id) {
+      document.getElementById(id).disabled = !enabled;
+    });
+  }
+
+  var btnMap = {
+    'ViewContent':       'btn-vc',
+    'AddToCart':         'btn-atc',
+    'InitiateCheckout':  'btn-ic',
+    'Purchase':          'btn-pur',
+    'CompletePayment':   'btn-cp'
+  };
+
+  function flashButton(eventName) {
+    var id = btnMap[eventName];
+    if (!id) return;
+    var btn = document.getElementById(id);
+    btn.classList.add('fired');
+    setTimeout(function() { btn.classList.remove('fired'); }, 600);
+  }
+</script>
+</body>
+</html>
